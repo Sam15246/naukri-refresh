@@ -1,0 +1,41 @@
+name: Naukri headline refresh
+
+on:
+  schedule:
+    # GitHub uses UTC. India time = UTC + 5:30.
+    # Weekdays (Mon-Fri): 8:33 AM, 12:33 PM, 4:33 PM, 8:33 PM IST
+    - cron: "3 3,7,11,15 * * 1-5"
+    # Weekends (Sat, Sun): 11:33 AM, 7:33 PM IST
+    - cron: "3 6,14 * * 0,6"
+  workflow_dispatch: {}   # adds a "Run workflow" button for a manual test
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - name: Refresh headline
+        env:
+          NAUKRI_EMAIL: ${{ secrets.NAUKRI_EMAIL }}
+          NAUKRI_PASSWORD: ${{ secrets.NAUKRI_PASSWORD }}
+        run: python naukri_refresh.py
+
+      - name: Keep the error screenshot (only if it failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshot
+          path: failure.png
+          if-no-files-found: ignore
+          retention-days: 3
