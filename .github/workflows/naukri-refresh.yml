@@ -30,12 +30,5 @@ jobs:
           NAUKRI_EMAIL: ${{ secrets.NAUKRI_EMAIL }}
           NAUKRI_PASSWORD: ${{ secrets.NAUKRI_PASSWORD }}
         run: python naukri_refresh.py
-
-      - name: Keep the error screenshot (only if it failed)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: failure-screenshot
-          path: failure.png
-          if-no-files-found: ignore
-          retention-days: 3
+      # No screenshot upload: this repository is public, and a screenshot
+      # of the profile page would be visible to anyone.
