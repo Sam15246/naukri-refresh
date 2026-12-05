@@ -54,9 +54,27 @@ def first_visible(page, selectors, timeout=15000):
     raise RuntimeError(f"None of these were found on the page: {selectors}")
 
 
+def describe_page(page):
+    """Short, safe description of the page (used only before login)."""
+    try:
+        text = " ".join(page.locator("body").inner_text(timeout=5000).split())[:300]
+    except Exception:  # noqa: BLE001
+        text = "(no readable text)"
+    return f"title='{page.title()}' url='{page.url.split('?')[0]}' text='{text}'"
+
+
 def login(page, email, password):
     page.goto(LOGIN_URL, wait_until="domcontentloaded")
-    first_visible(page, ["#usernameField", "input[placeholder*='Email' i]"]).fill(email)
+    try:
+        page.wait_for_load_state("networkidle", timeout=20000)
+    except PWTimeout:
+        pass
+    try:
+        field = first_visible(page, ["#usernameField", "input[placeholder*='Email' i]",
+                                     "input[type='email']", "form input[type='text']"])
+    except RuntimeError:
+        raise RuntimeError("Login form not shown. Naukri sent this page instead: " + describe_page(page))
+    field.fill(email)
     first_visible(page, ["#passwordField", "input[type='password']"]).fill(password)
     first_visible(page, ["button[type='submit']:has-text('Login')", "button:has-text('Login')"]).click()
     try:
@@ -101,9 +119,13 @@ def main():
         return 1
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True,
+                                    args=["--disable-blink-features=AutomationControlled"])
         context = browser.new_context(user_agent=USER_AGENT, locale="en-IN",
+                                      timezone_id="Asia/Kolkata",
                                       viewport={"width": 1366, "height": 768})
+        context.add_init_script(
+            "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});")
         page = context.new_page()
         try:
             login(page, email, password)
