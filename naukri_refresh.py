@@ -112,10 +112,6 @@ def main():
             return 0
         except Exception as exc:  # noqa: BLE001
             print(f"FAILED: {exc}")
-            try:
-                page.screenshot(path="failure.png", full_page=False)
-            except Exception:  # noqa: BLE001
-                pass
             return 1
         finally:
             browser.close()
